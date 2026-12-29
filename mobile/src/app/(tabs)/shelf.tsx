@@ -70,7 +70,7 @@ export default function Shelf() {
           {s.items.map((i) => (
             <View key={i.sku}><T v="strong" style={{ color: c.onNight }}>{i.name}{i.quantity > 1 ? ` × ${i.quantity}` : ""}</T><T v="soft" style={{ color: c.onNightSoft }}>{i.summary}</T></View>
           ))}
-          <T style={{ color: c.onNight }}>${(s.totalCents / 100).toFixed(2)} before tax and shipping</T>
+          <T style={{ color: c.onNight }}>{s.currency === "EUR" ? `€${(s.totalCents / 100).toFixed(2)} with VAT, before shipping` : `$${(s.totalCents / 100).toFixed(2)} before tax and shipping`}</T>
           <View style={{ backgroundColor: c.bg, borderRadius: 26 }}>
             {s.status === "proposed" ? <Button kind="quiet" label={data!.sandbox ? "Send it to me (test)" : "Review and pay"} busy={busy === s.id + "approve"} disabled={!!busy} onPress={() => act(s, "approve")} /> : null}
             {s.status === "awaiting_payment" && s.checkoutUrl ? <Button kind="quiet" label="Continue to payment" disabled={!!busy} onPress={() => void WebBrowser.openBrowserAsync(s.checkoutUrl!).then(load)} /> : null}

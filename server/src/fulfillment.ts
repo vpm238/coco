@@ -63,7 +63,7 @@ export class ShopifyFulfillment implements Fulfillment {
       `mutation($input: DraftOrderInput!) {
         draftOrderCreate(input: $input) { draftOrder { id invoiceUrl } userErrors { field message } }
       }`,
-      { input: { lineItems, customAttributes: [{ key: "app_shipment_id", value: shipment.id }], tags: ["app"] } },
+      { input: { lineItems, presentmentCurrencyCode: shipment.currency, customAttributes: [{ key: "app_shipment_id", value: shipment.id }], tags: ["app"] } },
     );
     if (!r.draftOrder) throw new Error(`Shopify rejected the order: ${r.userErrors.map((e) => e.message).join("; ")}`);
     return { url: r.draftOrder.invoiceUrl };

@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodTool } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
-import { findDrugClaim } from "./catalog.ts";
+import { bySku, currencyOf, findDrugClaim, priceFor } from "./catalog.ts";
 import { type Companion, crisisReply, soundsInDanger } from "./companion.ts";
 import { addDays, type CheckIn, type Store, type User } from "./domain.ts";
 import type { Fulfillment } from "./fulfillment.ts";
@@ -67,7 +67,7 @@ export class Coach {
         run: async () => {
           const eligible = store.eligible(user);
           const stock = await fulfillment.available(eligible.map((p) => p.sku));
-          return JSON.stringify(eligible.filter((p) => stock.has(p.sku)).map(({ countries: _, ...p }) => p));
+          return JSON.stringify(eligible.filter((p) => stock.has(p.sku)).map(({ countries: _, priceCents: _u, priceEurCents: _e, ...p }) => ({ ...p, price: `${(priceFor(bySku.get(p.sku)!, user.country) / 100).toFixed(2)} ${currencyOf(user.country)}` })));
         },
       }),
       betaZodTool({

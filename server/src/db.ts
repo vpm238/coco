@@ -28,7 +28,7 @@ export function openDb(path: string): DatabaseSync {
     CREATE TABLE IF NOT EXISTS shipments (
       id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       status TEXT NOT NULL, items TEXT NOT NULL, reason TEXT NOT NULL,
-      total_cents INTEGER NOT NULL, checkout_url TEXT, tracking_url TEXT,
+      total_cents INTEGER NOT NULL, currency TEXT NOT NULL, checkout_url TEXT, tracking_url TEXT,
       external_order_id TEXT, checkout_id TEXT, delivered_on TEXT, moved_on TEXT, created_at TEXT NOT NULL
     );
     CREATE INDEX IF NOT EXISTS shipments_external ON shipments(external_order_id);

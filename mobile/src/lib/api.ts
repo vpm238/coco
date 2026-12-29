@@ -52,6 +52,6 @@ export interface Today {
 }
 export interface Shipment {
   id: string; status: "proposed" | "approving" | "awaiting_payment" | "paid" | "shipped" | "delivered" | "cancelled";
-  reason: string; totalCents: number; checkoutUrl: string | null; trackingUrl: string | null;
+  reason: string; totalCents: number; currency: "USD" | "EUR"; checkoutUrl: string | null; trackingUrl: string | null;
   items: { sku: string; quantity: number; name: string; summary: string }[];
 }

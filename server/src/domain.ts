@@ -1,6 +1,6 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
-import { bySku, CATALOG, type Product, type Slot } from "./catalog.ts";
+import { type Currency, currencyOf, priceFor, bySku, CATALOG, type Product, type Slot } from "./catalog.ts";
 
 /** A rule was broken. The message is safe to show to users and to the agent. */
 export class RuleError extends Error {}
@@ -32,7 +32,7 @@ export type ShipmentStatus =
 export interface Line { sku: string; quantity: number }
 export interface Shipment {
   id: string; userId: string; status: ShipmentStatus; items: Line[]; reason: string;
-  totalCents: number; checkoutUrl: string | null; trackingUrl: string | null;
+  totalCents: number; currency: Currency; checkoutUrl: string | null; trackingUrl: string | null;
   checkoutId: string | null; createdOn: string; deliveredOn: string | null; movedOn: string;
 }
 
@@ -208,12 +208,12 @@ export class Store {
     let total = 0;
     for (const i of items) {
       if (!Number.isInteger(i.quantity) || i.quantity < 1 || i.quantity > 2) throw new RuleError("Quantity must be 1 or 2.");
-      total += this.requireEligible(user, i.sku).priceCents * i.quantity;
+      total += priceFor(this.requireEligible(user, i.sku), user.country) * i.quantity;
     }
-    if (total > MAX_SHIPMENT_CENTS) throw new RuleError(`A shipment is limited to $${MAX_SHIPMENT_CENTS / 100}.`);
+    if (total > MAX_SHIPMENT_CENTS) throw new RuleError(`A shipment is limited to ${MAX_SHIPMENT_CENTS / 100} ${currencyOf(user.country)}.`);
     const id = randomUUID();
-    this.db.prepare("INSERT INTO shipments (id, user_id, status, items, reason, total_cents, created_at) VALUES (?,?,'proposed',?,?,?,?)")
-      .run(id, user.id, JSON.stringify(items), reason, total, now());
+    this.db.prepare("INSERT INTO shipments (id, user_id, status, items, reason, total_cents, currency, created_at) VALUES (?,?,'proposed',?,?,?,?,?)")
+      .run(id, user.id, JSON.stringify(items), reason, total, currencyOf(user.country), now());
     return this.shipments(user.id).find((s) => s.id === id)!;
   }
   /** Atomic status change; false when the shipment was not in `from`. */
@@ -268,7 +268,7 @@ export class Store {
 function toShipment(r: Row): Shipment {
   return {
     id: r.id, userId: r.user_id, status: r.status, items: JSON.parse(r.items), reason: r.reason,
-    totalCents: r.total_cents, checkoutUrl: r.checkout_url, trackingUrl: r.tracking_url,
+    totalCents: r.total_cents, currency: r.currency, checkoutUrl: r.checkout_url, trackingUrl: r.tracking_url,
     checkoutId: r.checkout_id, createdOn: r.created_at.slice(0, 10), deliveredOn: r.delivered_on, movedOn: r.moved_on ?? r.created_at.slice(0, 10),
   };
 }

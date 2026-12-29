@@ -83,7 +83,7 @@ export class UcpFulfillment implements Fulfillment {
   async checkout(s: Shipment, country: string) {
     const c = await this.ucp.call<Checkout>(this.endpoint, "create_checkout", { checkout: {
       line_items: s.items.map((i) => ({ item: { id: this.variants[i.sku] }, quantity: i.quantity })),
-      context: { address_country: country },
+      context: { address_country: country, currency: s.currency },
     } }, s.id);
     if (!c.continue_url?.startsWith("https://")) throw new Error("The store did not return a payment page.");
     return { url: c.continue_url, id: c.id };

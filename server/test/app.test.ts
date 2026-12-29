@@ -115,8 +115,8 @@ describe("safety rules hold even when the model ignores them", () => {
   });
 
   it("filters by sensitivity and country", async () => {
-    const u = store.createUser({ country: "DE", goal: "care", washesPerWeek: 2, sensitivities: [] }).user;
-    expect(store.eligible(u).map((p) => p.sku)).toEqual(["TOOL-MASSAGER", "TOOL-SATIN-CASE"]);
+    const u = store.createUser({ country: "GB", goal: "care", washesPerWeek: 2, sensitivities: [] }).user;
+    expect(store.eligible(u).map((p) => p.sku)).toEqual([]);
     const v = store.createUser({ country: "US", goal: "care", washesPerWeek: 2, sensitivities: ["Peppermint"] }).user;
     expect(store.eligible(v).map((p) => p.sku)).not.toContain("OIL-ROSEMARY-60");
   });
@@ -244,6 +244,14 @@ describe("Shopify", () => {
     fail = true; expect((await call(t, "POST", `/me/shipments/${s.id}/approve`)).status).toBe(500);
     fail = false; stock = false; expect((await call(t, "POST", `/me/shipments/${s.id}/approve`)).status).toBe(409);
     stock = true; expect((await call(t, "POST", `/me/shipments/${s.id}/approve`)).status).toBe(200);
+  });
+});
+
+describe("launch markets", () => {
+  it("serves the US and the EU", async () => expect((await call("", "GET", "/countries")).body).toEqual(["DE", "ES", "FR", "IE", "IT", "NL", "US"]));
+  it("prices EU boxes in euros", async () => {
+    const t = await signup({ country: "DE" }); await checkIn(t);
+    expect((await call(t, "GET", "/me/shipments")).body.shipments[0]).toMatchObject({ currency: "EUR", totalCents: 5900 });
   });
 });
 
@@ -412,7 +420,7 @@ describe("UCP", () => {
     const create = sent.find((x) => x.name === "create_checkout");
     expect(create).toMatchObject({ url: "https://x.myshopify.com/api/ucp/mcp", arguments: {
       meta: { "ucp-agent": { profile: "https://api.example/.well-known/ucp-agent.json" }, "idempotency-key": s.id },
-      checkout: { context: { address_country: "US" } } } });
+      checkout: { context: { address_country: "US", currency: "USD" } } } });
     expect(JSON.stringify(create)).not.toMatch(/mood|photo|medic/i);
     expect((await get()).status).toBe("awaiting_payment");
     paid = true; expect((await get()).status).toBe("paid");

@@ -39,8 +39,9 @@ you have sourced, and have each label and claim checked first.
 2. Set the `SHOPIFY_*` values in `.env` and run `npm run shopify:sync`. It creates draft products.
 3. Point the `orders/paid`, `orders/cancelled`, `fulfillments/create` and `fulfillments/update`
    webhooks at `/webhooks/shopify`.
-4. Choose `FULFILLMENT=shopify` (Admin API checkouts) or `FULFILLMENT=ucp` (Universal Commerce Protocol).
-5. Check `GET /ops` each day. It lists late parcels and sold-out products.
+4. In Shopify Markets, set fixed euro prices that match `priceEurCents`, with VAT included.
+5. Choose `FULFILLMENT=shopify` (Admin API checkouts) or `FULFILLMENT=ucp` (Universal Commerce Protocol).
+6. Check `GET /ops` each day. It lists late parcels and sold-out products.
 
 Neither checkout has been run against a live store yet. Place a test order with each before launch.
 

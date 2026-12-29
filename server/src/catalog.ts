@@ -11,7 +11,10 @@ export interface Product {
   slots: Slot[];
   maxPerWeek: number;
   usesPerUnit: number;
+  /** US price before tax. */
   priceCents: number;
+  /** EU price including VAT, because EU shoppers must be shown the full price. */
+  priceEurCents: number;
   /** SKUs that must not be used on the same day. */
   notSameDayAs: string[];
   /** ISO country codes where we have cleared this product for sale. */
@@ -21,11 +24,14 @@ export interface Product {
 /**
  * PLACEHOLDER CATALOG. These products, prices and country lists are examples.
  * Replace them with real supplier products. A country belongs in `countries`
- * only once that market's requirements are met (for the EU and UK: a responsible
+ * only once that market's requirements are met (for the EU: a responsible
  * person, a safety assessment and product notification).
  */
-const LAUNCH = ["US", "CA", "AU"];
-const TOOLS = [...LAUNCH, "GB", "IE", "DE", "FR", "ES", "IT", "NL"];
+const LAUNCH = ["US", "IE", "DE", "FR", "ES", "IT", "NL"];
+
+export type Currency = "USD" | "EUR";
+export const currencyOf = (country: string): Currency => (country === "US" ? "USD" : "EUR");
+export const priceFor = (p: Product, country: string) => (currencyOf(country) === "USD" ? p.priceCents : p.priceEurCents);
 
 export const CATALOG: Product[] = [
   {
@@ -33,7 +39,7 @@ export const CATALOG: Product[] = [
     summary: "Lightweight leave-in serum that conditions the scalp for fuller-looking hair.",
     howToUse: "Apply 6 drops to a dry scalp and massage in. Do not rinse.",
     ingredients: ["water", "glycerin", "copper tripeptide-1", "panthenol"], allergens: [],
-    slots: ["morning", "evening"], maxPerWeek: 7, usesPerUnit: 60, priceCents: 2900,
+    slots: ["morning", "evening"], maxPerWeek: 7, usesPerUnit: 60, priceCents: 2900, priceEurCents: 2900,
     notSameDayAs: ["SCRUB-SALICYLIC-100"], countries: LAUNCH,
   },
   {
@@ -42,7 +48,7 @@ export const CATALOG: Product[] = [
     howToUse: "Massage a teaspoon into the scalp 30 minutes before washing.",
     ingredients: ["jojoba oil", "rosemary leaf oil", "peppermint oil"],
     allergens: ["essential oils", "fragrance"],
-    slots: ["wash"], maxPerWeek: 2, usesPerUnit: 16, priceCents: 1900,
+    slots: ["wash"], maxPerWeek: 2, usesPerUnit: 16, priceCents: 1900, priceEurCents: 1900,
     notSameDayAs: ["SCRUB-SALICYLIC-100"], countries: LAUNCH,
   },
   {
@@ -50,7 +56,7 @@ export const CATALOG: Product[] = [
     summary: "Sulfate-free, fragrance-free cleanser for fine or fragile hair.",
     howToUse: "Lather into the scalp for one minute, then rinse.",
     ingredients: ["water", "coco-glucoside", "hydrolyzed rice protein"], allergens: [],
-    slots: ["wash"], maxPerWeek: 5, usesPerUnit: 30, priceCents: 1800,
+    slots: ["wash"], maxPerWeek: 5, usesPerUnit: 30, priceCents: 1800, priceEurCents: 1800,
     notSameDayAs: [], countries: LAUNCH,
   },
   {
@@ -58,7 +64,7 @@ export const CATALOG: Product[] = [
     summary: "Weekly exfoliant that lifts oil and product buildup.",
     howToUse: "Work into a wet scalp for two minutes, then shampoo.",
     ingredients: ["water", "salicylic acid", "aloe"], allergens: ["salicylates"],
-    slots: ["wash"], maxPerWeek: 1, usesPerUnit: 12, priceCents: 2200,
+    slots: ["wash"], maxPerWeek: 1, usesPerUnit: 12, priceCents: 2200, priceEurCents: 2200,
     notSameDayAs: ["SERUM-PEPTIDE-50", "OIL-ROSEMARY-60"], countries: LAUNCH,
   },
   {
@@ -66,16 +72,16 @@ export const CATALOG: Product[] = [
     summary: "Soft-tipped brush for an even lather and a relaxing massage.",
     howToUse: "Use light circular strokes for two minutes while shampooing.",
     ingredients: ["silicone"], allergens: [],
-    slots: ["wash", "evening"], maxPerWeek: 5, usesPerUnit: 500, priceCents: 1200,
-    notSameDayAs: [], countries: TOOLS,
+    slots: ["wash", "evening"], maxPerWeek: 5, usesPerUnit: 500, priceCents: 1200, priceEurCents: 1200,
+    notSameDayAs: [], countries: LAUNCH,
   },
   {
     sku: "TOOL-SATIN-CASE", name: "Satin Pillowcase",
     summary: "Smooth surface that reduces overnight friction and breakage.",
     howToUse: "Sleep on it. Wash weekly on a cool cycle.",
     ingredients: ["polyester satin"], allergens: [],
-    slots: ["evening"], maxPerWeek: 7, usesPerUnit: 1000, priceCents: 1600,
-    notSameDayAs: [], countries: TOOLS,
+    slots: ["evening"], maxPerWeek: 7, usesPerUnit: 1000, priceCents: 1600, priceEurCents: 1600,
+    notSameDayAs: [], countries: LAUNCH,
   },
 ];
 
