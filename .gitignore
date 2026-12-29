@@ -5,3 +5,6 @@ dist/
 .expo/
 .DS_Store
 .astro/
+.wrangler/
+.dev.vars
+server/public/

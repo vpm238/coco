@@ -7,13 +7,17 @@ import { cors } from "hono/cors";
 import { z } from "zod";
 import type { Coach } from "./agent.ts";
 import { bySku, CATALOG } from "./catalog.ts";
-import { type Companion, isLate, MOODS } from "./companion.ts";
+import { type Companion, isLate, MOODS, soundsInDanger } from "./companion.ts";
 import { RuleError, SYMPTOMS, type Store, type User } from "./domain.ts";
 import { applyWebhook, type Fulfillment, validWebhook } from "./fulfillment.ts";
 import { agentProfile } from "./ucp.ts";
 
 export interface AppDeps {
   store: Store; companion: Companion; coach: Coach; fulfillment: Fulfillment; dataDir: string; webhookSecret?: string; opsToken?: string;
+  /** When set, only people who have it can sign up. */
+  inviteCode?: string;
+  /** The most AI replies a day for everyone together. A ceiling on the bill. */
+  dailyReplies?: number;
 }
 
 const Day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(
@@ -23,6 +27,7 @@ const Signup = z.object({
   goal: z.enum(["understand", "treat", "style", "accept", "care"]),
   washesPerWeek: z.number().int().min(1).max(7),
   sensitivities: z.array(z.string().trim().min(2).max(40)).max(20),
+  invite: z.string().max(100).default(""),
   isAdult: z.literal(true), storeConsent: z.literal(true), aiConsent: z.literal(true),
 });
 const NewCheckIn = z.object({
@@ -43,6 +48,13 @@ export function createApp(d: AppDeps) {
   const app = new Hono<{ Variables: { user: User } }>();
   const photoDir = (userId: string) => join(d.dataDir, "photos", userId);
   const busy = new Set<string>();
+  /** Someone in danger always gets the crisis reply, which costs nothing, whatever the limits say. */
+  function spend(text: string, overOwnLimit: boolean) {
+    if (soundsInDanger(text)) return;
+    if (overOwnLimit) throw new RuleError("You have reached today's message limit.");
+    if (d.dailyReplies !== undefined && store.counted("ai") >= d.dailyReplies) throw new RuleError("Coco has talked with a lot of people today and needs to rest until tomorrow.");
+    store.count("ai");
+  }
 
   app.onError((err, c) => {
     if (err instanceof RuleError) return c.json({ error: err.message }, 409);
@@ -55,12 +67,16 @@ export function createApp(d: AppDeps) {
   app.use(cors());
   app.use(bodyLimit({ maxSize: 5_000_000 }));
 
-  app.get("/health", (c) => c.json({ ok: true }));
+  app.get("/health", (c) => c.json({ ok: true, inviteNeeded: !!d.inviteCode }));
   app.get("/.well-known/ucp-agent.json", (c) => c.json(agentProfile, 200, { "cache-control": "public, max-age=3600" }));
   app.get("/countries", (c) => c.json([...new Set(CATALOG.flatMap((p) => p.countries))].sort()));
 
   app.post("/signup", async (c) => {
-    const { isAdult: _a, storeConsent: _s, aiConsent: _i, ...profile } = Signup.parse(await c.req.json());
+    const { isAdult: _a, storeConsent: _s, aiConsent: _i, invite, ...profile } = Signup.parse(await c.req.json());
+    if (d.inviteCode) {
+      if (store.counted("wrong_invite") >= 50) throw new RuleError("Sign-up is resting until tomorrow.");
+      if (invite.trim() !== d.inviteCode) { store.count("wrong_invite"); throw new RuleError("That invite code isn't right. Please check it and try again."); }
+    }
     return c.json({ token: store.createUser(profile).token }, 201);
   });
 
@@ -122,6 +138,7 @@ export function createApp(d: AppDeps) {
     const bytes = Buffer.from(input.photo, "base64");
     if (bytes.length < 1000 || bytes[0] !== 0xff || bytes[1] !== 0xd8) return c.json({ error: "Please send a JPEG photo." }, 400);
     if (busy.has(user.id)) return c.json({ error: "Your last request is still being reviewed." }, 409);
+    spend(input.note, false);
     busy.add(user.id);
     try {
       await mkdir(photoDir(user.id), { recursive: true });
@@ -159,8 +176,8 @@ export function createApp(d: AppDeps) {
   app.post("/me/messages", async (c) => {
     const user = c.get("user");
     const { day, text } = Chat.parse(await c.req.json());
-    if (store.messagesToday(user.id) >= 30) throw new RuleError("You have reached today's message limit.");
-    if (busy.has(user.id)) return c.json({ error: "Your last request is still being reviewed." }, 409);
+    if (busy.has(user.id) && !soundsInDanger(text)) return c.json({ error: "Your last request is still being reviewed." }, 409);
+    spend(text, store.messagesToday(user.id) >= 30);
     busy.add(user.id);
     try { return c.json(await coach.chat(user, day, text)); } finally { busy.delete(user.id); }
   });

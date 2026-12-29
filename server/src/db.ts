@@ -53,6 +53,9 @@ export function openDb(path: string): DatabaseSync {
       user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       moment TEXT NOT NULL, day TEXT NOT NULL, PRIMARY KEY (user_id, moment)
     );
+    CREATE TABLE IF NOT EXISTS tally (
+      day TEXT NOT NULL, what TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, what)
+    );
     CREATE TABLE IF NOT EXISTS messages (
       seq INTEGER PRIMARY KEY AUTOINCREMENT,
       user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,

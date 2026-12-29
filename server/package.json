@@ -12,8 +12,9 @@
     "fake-claude": "tsx scripts/fake-claude.ts",
     "live-check": "tsx --env-file-if-exists=.env scripts/live-check.ts",
     "shopify:sync": "tsx --env-file-if-exists=.env scripts/shopify-sync.ts",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p browser",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p browser && tsc --noEmit -p cloud",
     "test": "vitest run",
+    "dev:cloud": "wrangler dev",
     "build:browser": "node browser/build.mjs"
   },
   "dependencies": {
@@ -24,6 +25,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261225.1",
     "@noble/hashes": "^2.5.1",
     "@types/node": "^22.0.0",
     "@types/sql.js": "^1.16.1",
@@ -31,6 +33,7 @@
     "esbuild": "^0.28.2",
     "sql.js": "^1.17.0",
     "typescript": "^7.1.2",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "wrangler": "^4.177.0"
   }
 }

@@ -1,0 +1,48 @@
+name: Server
+# Puts the server and the app on Cloudflare. Never runs on pull requests, so they can't reach the secrets.
+on:
+  push:
+    branches: [main]
+    paths: [server/**, mobile/**, .github/workflows/server.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: { group: server, cancel-in-progress: false }
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      READY: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' && secrets.ANTHROPIC_API_KEY != '' && secrets.INVITE_CODE != '' }}
+    steps:
+      - if: env.READY != 'true'
+        run: echo "::notice::Not deployed. Add the repository secrets CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, ANTHROPIC_API_KEY and INVITE_CODE, then run this again."
+      - if: env.READY == 'true'
+        uses: actions/checkout@v7
+      - if: env.READY == 'true'
+        uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm, cache-dependency-path: "*/package-lock.json" }
+      - if: env.READY == 'true'
+        working-directory: mobile
+        run: npm ci && npx expo export -p web --output-dir ../server/public
+        env: { CI: 1, EXPO_PUBLIC_API_URL: same-origin }
+      - if: env.READY == 'true'
+        working-directory: server
+        run: npm ci && npm test
+      - if: env.READY == 'true'
+        working-directory: server
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          INVITE_CODE: ${{ secrets.INVITE_CODE }}
+          WRANGLER_SEND_METRICS: false
+        run: |
+          set -o pipefail
+          umask 077
+          node -e 'const { ANTHROPIC_API_KEY, INVITE_CODE } = process.env; require("fs").writeFileSync(process.env.RUNNER_TEMP + "/secrets.json", JSON.stringify({ ANTHROPIC_API_KEY, INVITE_CODE }))'
+          npx wrangler deploy --secrets-file "$RUNNER_TEMP/secrets.json" | tee "$RUNNER_TEMP/deploy.log"
+          url=$(grep -oE 'https://[^ ]+\.workers\.dev' "$RUNNER_TEMP/deploy.log" | head -1)
+          echo "Coco is at $url" >> "$GITHUB_STEP_SUMMARY"
+          for i in 1 2 3 4 5 6 7 8; do curl -fsS "$url/health" && exit 0; sleep 10; done
+          echo "::error::Deployed, but $url/health does not answer."; exit 1

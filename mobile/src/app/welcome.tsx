@@ -45,16 +45,19 @@ export default function Welcome() {
   const [consent, setConsent] = useState(false);
   const [ai, setAi] = useState(false);
   const [countries, setCountries] = useState<string[]>([]);
+  const [inviteNeeded, setInviteNeeded] = useState(false);
+  const [invite, setInvite] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const loadCountries = () => { setError(null); api<string[]>("GET", "/countries").then(setCountries, (e) => setError(e.message)); };
   useEffect(loadCountries, []);
+  useEffect(() => { api<{ inviteNeeded?: boolean }>("GET", "/health").then((h) => setInviteNeeded(!!h.inviteNeeded), () => {}); }, []);
 
   async function start() {
     setBusy(true); setError(null);
     try {
       const { token } = await api<{ token: string }>("POST", "/signup", {
-        goal, country, washesPerWeek: washes, isAdult: adult, storeConsent: consent, aiConsent: ai,
+        invite, goal, country, washesPerWeek: washes, isAdult: adult, storeConsent: consent, aiConsent: ai,
         sensitivities: avoid.split(",").map((s) => s.trim()).filter((s) => s.length > 1),
       });
       await askForReminders().catch(() => {});
@@ -112,8 +115,9 @@ export default function Welcome() {
         <Agree on={consent} onPress={() => setConsent(!consent)}>Keep my photos, moods, messages and what I take, so you can look after me over time</Agree>
         <Agree on={ai} onPress={() => setAi(!ai)}>Share them with Anthropic's AI, only to write my replies and advice</Agree>
         <Agree on={adult} onPress={() => setAdult(!adult)}>I'm 18 or older</Agree>
+        {inviteNeeded ? <TextInput accessibilityLabel="Invite code" value={invite} onChangeText={setInvite} autoCapitalize="none" autoCorrect={false} placeholder="Invite code" placeholderTextColor={c.soft} style={input} /> : null}
         <ErrorNote text={error} />
-        <Button label="Let's start" busy={busy} disabled={!adult || !consent || !ai} onPress={start} />
+        <Button label="Let's start" busy={busy} disabled={!adult || !consent || !ai || (inviteNeeded && !invite.trim())} onPress={start} />
       </>}
     </Screen>
   );

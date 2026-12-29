@@ -29,6 +29,14 @@ The website carries a copy of the app at `/app` with the server running inside t
 (`server/browser/`). Replies are scripted unless the person adds their own Anthropic key, which stays in
 that tab. Accounts and photos stay in that browser, so this is for testing, not for customers.
 
+## Put it online
+
+`.github/workflows/server.yml` deploys the server and the web app to Cloudflare on every push to `main`. It needs
+four repository secrets: `CLOUDFLARE_API_TOKEN` (the "Edit Cloudflare Workers" template), `CLOUDFLARE_ACCOUNT_ID`,
+`ANTHROPIC_API_KEY`, and `INVITE_CODE`, a long phrase you choose and give to testers. Accounts, messages and photos
+live in one Durable Object. `DAILY_REPLIES` in `server/wrangler.jsonc` caps AI replies a day for everyone together.
+Orders are simulated there.
+
 ## Use the real companion
 
 ```sh
