@@ -23,7 +23,7 @@ const profile = { country: "US", goal: "care", washesPerWeek: 3, sensitivities: 
 let script: Script; let requests: any[]; let store: Store; let companion: Companion; let dataDir: string;
 let app: ReturnType<typeof createApp>;
 
-function build(fulfillment: Fulfillment = new SandboxFulfillment()) {
+function build(fulfillment: Fulfillment = new SandboxFulfillment(), limits: { inviteCode?: string; dailyReplies?: number } = {}) {
   requests = [];
   dataDir = mkdtempSync(join(tmpdir(), "coach-"));
   store = new Store(openDb(":memory:"));
@@ -32,7 +32,7 @@ function build(fulfillment: Fulfillment = new SandboxFulfillment()) {
     const body = JSON.parse(String(init!.body)); requests.push(body);
     return new Response(JSON.stringify(reply(script, body)), { headers: { "content-type": "application/json" } });
   } });
-  app = createApp({ opsToken: "ops", store, companion, fulfillment, dataDir, webhookSecret: "s3cret", coach: new Coach({ store, companion, fulfillment, client, model: "claude-opus-5-6" }) });
+  app = createApp({ ...limits, opsToken: "ops", store, companion, fulfillment, dataDir, webhookSecret: "s3cret", coach: new Coach({ store, companion, fulfillment, client, model: "claude-opus-5-6" }) });
 }
 async function call(token: string, method: string, path: string, body?: unknown) {
   const r = await app.request(path, { method, headers: { authorization: `Bearer ${token}` }, body: body ? JSON.stringify(body) : undefined });
@@ -428,5 +428,46 @@ describe("UCP", () => {
   });
   it("finds things in other shops and drops unsafe links", async () => {
     expect(await findElsewhere(ucp(), "silk scarf", "US")).toEqual([{ title: "Silk scarf", price: "24.50 USD", seller: "Shop", url: "https://shop.example/scarf" }]);
+  });
+});
+
+describe("limits for a shared server", () => {
+  const say = (t: string, text: string) => call(t, "POST", "/me/messages", { day: today, text });
+  beforeEach(() => { script = () => ({ text: "Hello." }); });
+
+  it("lets in only people with the invite code", async () => {
+    build(undefined, { inviteCode: "soft-copper-comb" });
+    expect((await call("", "GET", "/health")).body.inviteNeeded).toBe(true);
+    expect((await call("", "POST", "/signup", profile)).status).toBe(409);
+    expect((await call("", "POST", "/signup", { ...profile, invite: "guess" })).status).toBe(409);
+    expect((await call("", "POST", "/signup", { ...profile, invite: " soft-copper-comb " })).status).toBe(201);
+  });
+  it("stops guessing after fifty wrong codes", async () => {
+    build(undefined, { inviteCode: "soft-copper-comb" });
+    for (let i = 0; i < 50; i++) await call("", "POST", "/signup", { ...profile, invite: `guess${i}` });
+    expect((await call("", "POST", "/signup", { ...profile, invite: "soft-copper-comb" })).status).toBe(409);
+  });
+  it("stops at the daily ceiling, even for a fresh account", async () => {
+    build(undefined, { dailyReplies: 2 });
+    const a = await signup();
+    expect((await say(a, "Hi")).status).toBe(200);
+    expect((await say(a, "Hi again")).status).toBe(200);
+    await call(a, "DELETE", "/me/account");
+    const b = await signup();
+    expect((await say(b, "Hi")).status).toBe(409);
+    expect((await checkIn(b)).status).toBe(409);
+    expect(requests).toHaveLength(2);
+  });
+  it("answers someone in danger whatever the limits say", async () => {
+    build(undefined, { dailyReplies: 0 });
+    const t = await signup();
+    const id = store.userByToken(t)!.id;
+    for (let i = 0; i < 30; i++) store.addMessage(id, "user", "Hi");
+    expect((await say(t, "Hi")).status).toBe(409);
+    const r = await say(t, "I want to kill myself");
+    expect(r.status).toBe(200);
+    expect(r.body.text).toBe(crisisReply("US"));
+    expect((await checkIn(t, { note: "I want to kill myself" })).body.message).toBe(crisisReply("US"));
+    expect(requests).toHaveLength(0);
   });
 });

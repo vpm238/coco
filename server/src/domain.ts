@@ -250,6 +250,14 @@ export class Store {
       : null;
   }
 
+  /** Counts something for today, across everyone. Kept apart from accounts, so deleting one frees no allowance. */
+  count(what: "ai" | "wrong_invite"): void {
+    this.db.prepare("INSERT INTO tally VALUES (?,?,1) ON CONFLICT(day, what) DO UPDATE SET n=n+1").run(now().slice(0, 10), what);
+  }
+  counted(what: "ai" | "wrong_invite"): number {
+    return (this.db.prepare("SELECT n FROM tally WHERE day=? AND what=?").get(now().slice(0, 10), what) as Row | undefined)?.n ?? 0;
+  }
+
   // Chat
   addMessage(userId: string, role: "user" | "assistant", text: string, surface: unknown = null) {
     this.db.prepare("INSERT INTO messages (user_id, role, text, surface, created_at) VALUES (?,?,?,?,?)")

@@ -4,7 +4,9 @@ import { Platform } from "react-native";
 
 // In Expo Go the phone loads the app from your computer, so look for the server there too.
 const computer = Constants.expoConfig?.hostUri?.split(":")[0];
-export const API_URL = process.env.EXPO_PUBLIC_API_URL || `http://${computer ?? "localhost"}:8787`;
+const chosen = process.env.EXPO_PUBLIC_API_URL;
+// "same-origin" is for the web build that the server hands out itself.
+export const API_URL = chosen === "same-origin" ? globalThis.location?.origin : chosen || `http://${computer ?? "localhost"}:8787`;
 const KEY = "session";
 
 // Browsers have no secure store. The web build is for previews only.
