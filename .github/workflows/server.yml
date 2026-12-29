@@ -1,5 +1,5 @@
 name: Server
-# Puts the server and the app on Cloudflare. Never runs on pull requests, so they can't reach the secrets.
+# Puts the server and the web app on Cloudflare, then publishes the phone app for Expo Go. Never runs on pull requests, so they can't reach the secrets.
 on:
   push:
     branches: [main]
@@ -12,6 +12,7 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs: { url: "${{ steps.cloudflare.outputs.url }}" }
     env:
       READY: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' && secrets.ANTHROPIC_API_KEY != '' && secrets.INVITE_CODE != '' }}
     steps:
@@ -30,6 +31,7 @@ jobs:
         working-directory: server
         run: npm ci && npm test
       - if: env.READY == 'true'
+        id: cloudflare
         working-directory: server
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -43,6 +45,49 @@ jobs:
           node -e 'const { ANTHROPIC_API_KEY, INVITE_CODE } = process.env; require("fs").writeFileSync(process.env.RUNNER_TEMP + "/secrets.json", JSON.stringify({ ANTHROPIC_API_KEY, INVITE_CODE }))'
           npx wrangler deploy --secrets-file "$RUNNER_TEMP/secrets.json" | tee "$RUNNER_TEMP/deploy.log"
           url=$(grep -oE 'https://[^ ]+\.workers\.dev' "$RUNNER_TEMP/deploy.log" | head -1)
+          echo "url=$url" >> "$GITHUB_OUTPUT"
           echo "Coco is at $url" >> "$GITHUB_STEP_SUMMARY"
           for i in 1 2 3 4 5 6 7 8; do curl -fsS "$url/health" && exit 0; sleep 10; done
           echo "::error::Deployed, but $url/health does not answer."; exit 1
+  phone:
+    needs: deploy
+    if: needs.deploy.outputs.url != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults: { run: { working-directory: mobile } }
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      HAS_TOKEN: ${{ secrets.EXPO_TOKEN != '' }}
+    steps:
+      - if: env.HAS_TOKEN != 'true'
+        working-directory: .
+        run: echo "::notice::The phone app was not published. Add the repository secret EXPO_TOKEN, then run this again."
+      - if: env.HAS_TOKEN == 'true'
+        uses: actions/checkout@v7
+      - if: env.HAS_TOKEN == 'true'
+        uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm, cache-dependency-path: mobile/package-lock.json }
+      - if: env.HAS_TOKEN == 'true'
+        run: npm ci && npm install --no-save eas-cli@28.5.0 qrcode@1
+      - if: env.HAS_TOKEN == 'true'
+        env:
+          EXPO_PUBLIC_API_URL: ${{ needs.deploy.outputs.url }}
+          EAS_NO_VCS: 1
+        run: |
+          set -o pipefail
+          rm app.config.js   # only the web build needs it, and Expo can't write the project id with it there
+          npx eas init --force --non-interactive
+          node -e 'const fs=require("fs"),a=JSON.parse(fs.readFileSync("app.json"));a.expo.updates={url:`https://u.expo.dev/${a.expo.extra.eas.projectId}`};fs.writeFileSync("app.json",JSON.stringify(a,null,2))'
+          npx eas update --channel preview --environment preview --platform all --message "$(git log -1 --format=%s)" --non-interactive || {
+            echo "::error::Expo did not publish the app."; exit 1; }
+          node <<'JS'
+          const fs = require("fs"), QR = require("qrcode");
+          const id = JSON.parse(fs.readFileSync("app.json", "utf8")).expo.extra.eas.projectId;
+          const sdk = require("expo/package.json").version.split(".")[0];
+          const url = `exp://u.expo.dev/${id}?runtime-version=${encodeURIComponent(`exposdk:${sdk}.0.0`)}&channel-name=preview`;
+          QR.toString(url, { type: "utf8" }).then((qr) => {
+            const text = `Open in Expo Go: ${url}\n\n${qr}`;
+            console.log(text);
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, "```\n" + text + "\n```\n");
+          });
+          JS
