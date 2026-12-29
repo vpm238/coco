@@ -37,6 +37,9 @@ four repository secrets: `CLOUDFLARE_API_TOKEN` (the "Edit Cloudflare Workers" t
 live in one Durable Object. `DAILY_REPLIES` in `server/wrangler.jsonc` caps AI replies a day for everyone together.
 Orders are simulated there.
 
+With a fifth secret, `EXPO_TOKEN` (expo.dev, Account settings, Access tokens), the same run publishes the phone app
+and prints a link and QR code for Expo Go.
+
 ## Use the real companion
 
 ```sh
