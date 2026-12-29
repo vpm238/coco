@@ -23,6 +23,12 @@ On a phone, open Expo Go and scan the code that `npx expo start` prints. The pho
 be on the same Wi-Fi. The app finds the server on your computer by itself. If it can't, set
 `EXPO_PUBLIC_API_URL` in `mobile/.env` to `http://<your computer's address>:8787`.
 
+## Try it from a link
+
+The website carries a copy of the app at `/app` with the server running inside the page
+(`server/browser/`). Replies are scripted unless the person adds their own Anthropic key, which stays in
+that tab. Accounts and photos stay in that browser, so this is for testing, not for customers.
+
 ## Use the real companion
 
 ```sh

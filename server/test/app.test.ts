@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import Anthropic from "@anthropic-ai/sdk";
 import { beforeEach, describe, expect, it } from "vitest";
-import { assessment, box, look, plan, reply, type Script } from "../scripts/fake-claude.ts";
+import { assessment, box, look, plan, reply, type Script } from "../scripts/scripted.ts";
 import { Coach } from "../src/agent.ts";
 import { createApp } from "../src/app.ts";
 import { CATALOG, findDrugClaim } from "../src/catalog.ts";

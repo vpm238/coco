@@ -35,3 +35,14 @@ jobs:
       - run: npm ci
       - run: npx astro check
       - run: npm run build
+  phone-preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm, cache-dependency-path: "*/package-lock.json" }
+      - run: npm ci && npx expo export -p web --output-dir ../preview
+        working-directory: mobile
+        env: { CI: 1, APP_BASE_PATH: /coco/app, EXPO_PUBLIC_API_URL: "https://this-browser.invalid" }
+      - run: npm ci && npm run build:browser -- ../preview /coco/app
+        working-directory: server
