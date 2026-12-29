@@ -1,0 +1,46 @@
+---
+import "@fontsource/hanken-grotesk/400.css";
+import "@fontsource/hanken-grotesk/600.css";
+import "@fontsource/hedvig-letters-serif/400.css";
+import "../styles.css";
+import Nav from "../components/Nav.astro";
+import { to } from "../to";
+
+interface Props { title: string; description: string; hero?: boolean; article?: boolean }
+const { title, description, hero = false, article = false } = Astro.props;
+const url = new URL(Astro.url.pathname, Astro.site);
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {!import.meta.env.LAUNCHED && <meta name="robots" content="noindex" />}
+    <link rel="canonical" href={url} />
+    <link rel="icon" href={to("/favicon.svg")} type="image/svg+xml" />
+    <meta name="theme-color" content="#241523" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content={article ? "article" : "website"} />
+    <meta property="og:url" content={url} />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    {!hero && <header class="bar"><Nav /></header>}
+    <main id="main"><slot /></main>
+    <footer class="night">
+      <div class="wrap">
+        <div>
+          <p>Coco is an AI. It offers support and cosmetic hair care, not medical care, counselling or therapy.</p>
+          <p>If you are in immediate danger, call your local emergency number. To talk to someone today, <a href="https://findahelpline.com">find a free line in your country</a>.</p>
+        </div>
+        <ul>
+          <li><a href={to("/guides/")}>Guides</a></li>
+          <li><a href={to("/your-data/")}>Your data</a></li>
+        </ul>
+      </div>
+    </footer>
+  </body>
+</html>

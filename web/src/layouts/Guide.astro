@@ -1,0 +1,12 @@
+---
+import Page from "./Page.astro";
+const { title, description } = Astro.props.frontmatter;
+---
+<Page title={`${title} | Coco`} description={description} article>
+  <article class="read">
+    <h1>{title}</h1>
+    <p class="lead">{description}</p>
+    <slot />
+    <p class="note">This is general information, not medical advice. A pharmacist, doctor or dermatologist can look at your own situation.</p>
+  </article>
+</Page>

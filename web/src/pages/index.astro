@@ -1,0 +1,58 @@
+---
+import { Image } from "astro:assets";
+import moment from "../assets/moment.jpg";
+import rough from "../assets/rough-day.jpg";
+import stylist from "../assets/stylist.jpg";
+import takes from "../assets/today.jpg";
+import GuideList from "../components/GuideList.astro";
+import Nav from "../components/Nav.astro";
+import Strands from "../components/Strands.astro";
+import Page from "../layouts/Page.astro";
+
+const promises = [
+  ["We will never score your hair.", "No percentages, no grades, no comparing today with yesterday. Hair doesn't change that fast, and you are not a chart."],
+  ["We won't offer you anything in your first week, or on a hard day.", "If you ask for a product, Coco will help. Otherwise it listens first."],
+  ["We'll tell you when you don't need us.", "Sometimes the right answer is a pharmacist, a doctor, a good barber, or nothing at all."],
+];
+const scenes = [
+  { img: rough, alt: "Coco on a rough day: a card that says Today can be small", title: "Someone to tell", text: "Say how today feels, and a strand joins your drawing. A rough day is as beautiful as a good one. There is no streak to break and nothing to catch up on." },
+  { img: stylist, alt: "Coco suggesting a soft textured crop, with a card to show a barber", title: "A stylist for the hair you have", text: "A look for this week, how to do it, and what to say to your barber. It works with your hair as it is now, and that includes shaving it." },
+  { img: takes, alt: "Coco's Today screen with a medication to tick off in the morning and evening", title: "A quiet memory", text: "Tell Coco what you take. It reminds you, counts what is left, and speaks up before you run out. What to take stays between you and your doctor." },
+  { img: moment, alt: "Coco explaining early minoxidil shedding", title: "The right word at the right time", text: "Some weeks of looking after hair are harder than others. Coco knows roughly when they come, and tells you what is common before it can frighten you." },
+];
+---
+<Page title="Coco: a companion for you and your hair" description="Coco is an AI companion for people who are losing hair, worried about it, or just want to look after it. It listens first, helps you style, and keeps track." hero>
+  <section class="hero night">
+    <Strands class="art wide" count={150} width={1440} height={620} />
+    <Strands class="art tall" count={80} width={390} height={520} />
+    <header><Nav /></header>
+    <div class="say"><div class="wrap">
+      <h1>Come as you are.</h1>
+      <p class="lead">Coco is an AI companion for you and your hair. Someone to talk to, a stylist, and a quiet memory for the things you use and take. Coming to iPhone and Android.</p>
+      <a class="btn" href="#how">See how it helps</a>
+    </div></div>
+  </section>
+
+  <section class="band"><div class="wrap">
+    <ul class="promises">{promises.map(([p, why]) => <li>{p}<span>{why}</span></li>)}</ul>
+  </div></section>
+
+  <div class="wrap" id="how">
+    {scenes.map((s) => (
+      <section class="scene">
+        <div><h3>{s.title}</h3><p>{s.text}</p></div>
+        <Image src={s.img} alt={s.alt} widths={[290, 580]} sizes="290px" />
+      </section>
+    ))}
+  </div>
+
+  <section class="band"><div class="wrap">
+    <h2>Good to know, with or without Coco</h2>
+    <GuideList />
+  </div></section>
+
+  <section class="band" style="background: var(--tint)"><div class="wrap">
+    <h2 style="margin-bottom: 20px">And when something might help</h2>
+    <p class="lead">Coco can suggest gentle hair care and simple tools, with the reason and the full price. You decide and you pay, once. There are no subscriptions. Our products are cosmetics and tools: they do not grow hair or stop it falling, and we will say so if you ask.</p>
+  </div></section>
+</Page>

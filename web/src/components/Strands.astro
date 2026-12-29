@@ -1,0 +1,22 @@
+---
+// The same lock of hair the app draws, rendered to plain SVG when the site is built.
+import { HUE, strand } from "../../../mobile/src/lib/strand";
+
+interface Props { count: number; width: number; height: number; class?: string }
+const { count, width, height, class: cls } = Astro.props;
+const hues = [HUE.good, HUE.tender, HUE.okay, HUE.good, HUE.rough, HUE.okay, HUE.tender];
+const id = `h${width}`;
+---
+<svg class={cls} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <defs>
+    {hues.map((hue, i) => (
+      <linearGradient id={`${id}-${i}`} x1="0" y1="0" x2={width} y2="0" gradientUnits="userSpaceOnUse">
+        <stop offset="0" stop-color={hue} stop-opacity="0.12" /><stop offset="0.4" stop-color={hue} stop-opacity="0.85" /><stop offset="1" stop-color={hue} />
+      </linearGradient>
+    ))}
+  </defs>
+  {Array.from({ length: count }, (_, i) => {
+    const s = strand(i, width, height);
+    return <path d={s.d.replace(/\d+\.\d+/g, (n) => Number(n).toFixed(1))} fill="none" stroke-linecap="round" stroke={`url(#${id}-${(i * 5) % 7})`} stroke-width={s.width.toFixed(2)} />;
+  })}
+</svg>

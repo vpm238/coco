@@ -1,0 +1,12 @@
+---
+import { to } from "../to";
+
+const here = Astro.url.pathname;
+const links = [[to("/guides/"), "Guides"], [to("/your-data/"), "Your data"]] as const;
+---
+<div class="wrap top">
+  <a class="brand" href={to("/")}>Coco</a>
+  <nav aria-label="Main">
+    {links.map(([href, label]) => <a href={href} aria-current={here.startsWith(href) ? "page" : undefined}>{label}</a>)}
+  </nav>
+</div>

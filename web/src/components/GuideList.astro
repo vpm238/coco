@@ -1,0 +1,6 @@
+---
+import { guides } from "../guides";
+---
+<div class="guides">
+  {guides.map((g) => <a href={g.url}><h3>{g.title}</h3><p>{g.description}</p></a>)}
+</div>
