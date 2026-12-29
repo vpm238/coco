@@ -2,7 +2,7 @@ name: Website
 on:
   push:
     branches: [main]
-    paths: [web/**, mobile/src/lib/strand.ts, .github/workflows/site.yml]
+    paths: [web/**, mobile/**, server/**, .github/workflows/site.yml]
   workflow_dispatch:
 permissions:
   contents: read
@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
-        with: { node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json }
+        with: { node-version: 22, cache: npm, cache-dependency-path: "*/package-lock.json" }
       - uses: actions/configure-pages@v6
         id: pages
       - run: npm ci && npm run build
@@ -25,6 +25,17 @@ jobs:
           SITE_URL: ${{ steps.pages.outputs.origin }}
           BASE_PATH: ${{ steps.pages.outputs.base_path }}
           LAUNCHED: ${{ vars.LAUNCHED }}
+      # The app with its server running inside the page, at /app
+      - run: npm ci && npx expo export -p web --output-dir ../web/dist/app
+        working-directory: mobile
+        env:
+          CI: 1
+          APP_BASE_PATH: ${{ steps.pages.outputs.base_path }}/app
+          EXPO_PUBLIC_API_URL: https://this-browser.invalid
+      - run: npm ci && npm run build:browser -- ../web/dist/app "$APP_BASE_PATH"
+        working-directory: server
+        env:
+          APP_BASE_PATH: ${{ steps.pages.outputs.base_path }}/app
       - uses: actions/upload-pages-artifact@v5
         with: { path: web/dist }
       - uses: actions/deploy-pages@v5
