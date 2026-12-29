@@ -1,4 +1,4 @@
-# Tend
+# Coco
 
 An AI companion for people who are losing hair, worried about it, or just want to look
 after it. It listens, styles, keeps track of what they take, and only sometimes suggests
@@ -6,6 +6,7 @@ a product, which it then gets to their door.
 
 - `mobile/`: the iOS and Android app (Expo, React Native)
 - `server/`: the companion agent, its rules, and the shop automation (Node, Hono, SQLite)
+- `web/`: the public website (Astro), static pages with no cookies or trackers
 - `docs/flows.md`: the user flows and the rules behind them
 
 ## Try it without any accounts
@@ -18,7 +19,9 @@ cd server && ANTHROPIC_BASE_URL=http://localhost:8788 ANTHROPIC_API_KEY=fake npm
 cd mobile && npm install && npx expo start      # press w for a browser preview
 ```
 
-On a phone, set `EXPO_PUBLIC_API_URL` in `mobile/.env` to your computer's address.
+On a phone, open Expo Go and scan the code that `npx expo start` prints. The phone and computer must
+be on the same Wi-Fi. The app finds the server on your computer by itself. If it can't, set
+`EXPO_PUBLIC_API_URL` in `mobile/.env` to `http://<your computer's address>:8787`.
 
 ## Use the real companion
 
@@ -45,9 +48,27 @@ you have sourced, and have each label and claim checked first.
 
 Neither checkout has been run against a live store yet. Place a test order with each before launch.
 
+## The website
+
+```sh
+cd web && npm install && npm run dev      # or npm run build, then host dist/ anywhere
+```
+
+It draws the same strands as the app, from `mobile/src/lib/strand.ts`. Search engines are told
+to stay away until `LAUNCHED=true`. Set that after the guides and the data page are reviewed.
+
+It deploys to GitHub Pages on every push to `main` (`.github/workflows/site.yml`). Turn it on once under
+Settings, Pages, Source: GitHub Actions. Pages needs a paid GitHub plan while this repository is private,
+and the site itself is public either way.
+
 ## Checks
 
 ```sh
 cd server && npm run typecheck && npm test
+cd server && npm run live-check     # real AI, needs a key and costs a few cents
 cd mobile && npx tsc --noEmit
+cd web && npx astro check && npm run build
 ```
+
+GitHub runs the first and the last two on every pull request. With an `ANTHROPIC_API_KEY` repository secret, it
+also runs the live check when the companion changes on `main`, or on demand from the Actions tab.

@@ -68,7 +68,7 @@ export default function Welcome() {
       <View style={{ position: "absolute", top: insets.top + 10 }}><StrandArt strands={COVER} width={width} height={height * 0.56} /></View>
       <View style={{ flex: 1, justifyContent: "flex-end", padding: 28, paddingBottom: insets.bottom + 32, gap: 16, width: "100%", maxWidth: 560, alignSelf: "center" }}>
         <T v="title" style={{ color: c.onNight, fontSize: 41, lineHeight: 47 }}>Come as you are.</T>
-        <T style={{ color: c.onNightSoft }}>Tend is an AI companion for you and your hair: someone to talk to, a stylist, and a quiet memory for the things you use and take.</T>
+        <T style={{ color: c.onNightSoft }}>Coco is an AI companion for you and your hair: someone to talk to, a stylist, and a quiet memory for the things you use and take.</T>
         <Pressable accessibilityRole="button" onPress={() => setStep(1)} style={{ minHeight: 54, borderRadius: 27, backgroundColor: "#F0A36B", alignItems: "center", justifyContent: "center", marginTop: 8 }}>
           <T v="strong" style={{ color: c.night }}>Begin</T>
         </Pressable>
@@ -108,7 +108,7 @@ export default function Welcome() {
           <T v="voice">I won't offer you anything to buy in your first week, or on a hard day.</T>
           <T v="voice">You can see everything I remember, and erase it.</T>
         </View>
-        <T v="soft">Your data is about your body and how you feel, so I ask twice: once to keep it, once to share it. The store only gets your order. Tend is not medical care or therapy.</T>
+        <T v="soft">Your data is about your body and how you feel, so I ask twice: once to keep it, once to share it. The store only gets your order. Coco is not medical care or therapy.</T>
         <Agree on={consent} onPress={() => setConsent(!consent)}>Keep my photos, moods, messages and what I take, so you can look after me over time</Agree>
         <Agree on={ai} onPress={() => setAi(!ai)}>Share them with Anthropic's AI, only to write my replies and advice</Agree>
         <Agree on={adult} onPress={() => setAdult(!adult)}>I'm 18 or older</Agree>

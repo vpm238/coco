@@ -384,7 +384,7 @@ describe("A2UI surfaces", () => {
   it("sends a valid createSurface message and keeps it in the conversation", async () => {
     const t = await signup(); script = (n) => n ? { text: "Try this." } : { tools: [look] };
     const { surface } = (await call(t, "POST", "/me/messages", { day: today, text: "A look?" })).body;
-    expect(surface).toMatchObject({ version: "1.0", createSurface: { catalogId: "tend.app:companion/1" } });
+    expect(surface).toMatchObject({ version: "1.0", createSurface: { catalogId: "coco.app:companion/1" } });
     expect((await call(t, "GET", "/me/messages")).body.at(-1).surface).toEqual(surface);
   });
   it("rejects broken trees", () => {

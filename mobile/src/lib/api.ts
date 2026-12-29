@@ -1,7 +1,10 @@
+import Constants from "expo-constants";
 import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
 
-export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:8787";
+// In Expo Go the phone loads the app from your computer, so look for the server there too.
+const computer = Constants.expoConfig?.hostUri?.split(":")[0];
+export const API_URL = process.env.EXPO_PUBLIC_API_URL || `http://${computer ?? "localhost"}:8787`;
 const KEY = "session";
 
 // Browsers have no secure store. The web build is for previews only.

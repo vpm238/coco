@@ -3,7 +3,7 @@ import { View } from "react-native";
 import { c, Chip, T, Wrap } from "./ui";
 
 /**
- * Draws A2UI v1.0 surfaces from the "tend.app:companion/1" catalog with native views.
+ * Draws A2UI v1.0 surfaces from the "coco.app:companion/1" catalog with native views.
  * The agent picks and arranges the parts; this file decides how they look. Anything
  * unknown is skipped, so an older app survives a newer catalog.
  */
@@ -16,7 +16,7 @@ const Line = ({ mark, children }: { mark: string; children: string }) => (
 
 export function SurfaceView({ surface, onSay }: { surface: Surface; onSay?: (text: string) => void }) {
   const { catalogId, components } = surface.createSurface;
-  if (surface.version !== "1.0" || catalogId !== "tend.app:companion/1") return null;
+  if (surface.version !== "1.0" || catalogId !== "coco.app:companion/1") return null;
   const parts = new Map(components.map((p) => [p.id, p]));
   const draw = (id: string, depth = 0): ReactNode => {
     const p = parts.get(id);

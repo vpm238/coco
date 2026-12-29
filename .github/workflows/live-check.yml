@@ -1,0 +1,31 @@
+name: Talk to the real AI
+# Never runs on pull requests, so a change from someone else can't reach the key.
+on:
+  push:
+    branches: [main]
+    paths: [server/src/agent.ts, server/src/companion.ts, server/scripts/live-check.ts]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  talk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults: { run: { working-directory: server } }
+    env:
+      HAS_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
+    steps:
+      - if: env.HAS_KEY != 'true'
+        working-directory: .
+        run: echo "::notice::Add an ANTHROPIC_API_KEY repository secret to run this."
+      - if: env.HAS_KEY == 'true'
+        uses: actions/checkout@v7
+      - if: env.HAS_KEY == 'true'
+        uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm, cache-dependency-path: server/package-lock.json }
+      - if: env.HAS_KEY == 'true'
+        run: npm ci
+      - if: env.HAS_KEY == 'true'
+        run: npm run live-check
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}

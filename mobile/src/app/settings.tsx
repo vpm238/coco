@@ -38,7 +38,7 @@ export default function Settings() {
         <Button kind="danger" label="Delete everything" busy={busy} onPress={remove} />
         <Button kind="quiet" label="Stay" disabled={busy} onPress={() => setSure(false)} />
       </> : <Button kind="danger" label="Delete my account" onPress={() => setSure(true)} />}
-      <T v="soft">Tend is an AI. It offers support and cosmetic hair care, not medical care, counselling or therapy. In an emergency, call your local emergency number.</T>
+      <T v="soft">Coco is an AI. It offers support and cosmetic hair care, not medical care, counselling or therapy. In an emergency, call your local emergency number.</T>
     </Screen>
   );
 }

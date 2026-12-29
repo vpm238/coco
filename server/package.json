@@ -1,5 +1,5 @@
 {
-  "name": "hair-coach-server",
+  "name": "coco-server",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -8,6 +8,7 @@
     "dev": "tsx watch --env-file-if-exists=.env src/index.ts",
     "start": "tsx --env-file-if-exists=.env src/index.ts",
     "fake-claude": "tsx scripts/fake-claude.ts",
+    "live-check": "tsx --env-file-if-exists=.env scripts/live-check.ts",
     "shopify:sync": "tsx --env-file-if-exists=.env scripts/shopify-sync.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"

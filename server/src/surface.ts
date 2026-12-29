@@ -6,7 +6,7 @@ import { z } from "zod";
  * arranges them; the app owns how each one looks. Selling is not in this catalog on
  * purpose: products only appear on the Shelf, through a proposal the server has checked.
  */
-export const CATALOG_ID = "tend.app:companion/1";
+export const CATALOG_ID = "coco.app:companion/1";
 const id = z.string().regex(/^[\w-]{1,40}$/);
 const short = z.string().min(1).max(120);
 const line = z.string().min(1).max(240);
